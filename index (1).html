@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DAR — Death Audit Report</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f5f0eb;
+      --bdr: #d4cdc5;
+      --tx: #2c2825;
+      --mut: #7a7168;
+      --ac: #8b2e2e;
+      --wh: #faf8f5;
+      --grn: #2e6b3e;
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'DM Sans', sans-serif;
+    }
+    body { font-family: var(--sans); background: var(--bg); color: var(--tx); min-height: 100vh; }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-thumb { background: var(--bdr); border-radius: 3px; }
+    input:focus, textarea:focus { border-color: var(--ac) !important; outline: none; }
+
+    /* HEADER */
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 20px; border-bottom: 2px solid var(--ac);
+      background: var(--wh); flex-wrap: wrap; gap: 10px; position: sticky; top: 0; z-index: 10;
+    }
+    .header-l { display: flex; align-items: center; gap: 10px; }
+    .badge {
+      background: var(--ac); color: #fff; font-family: var(--mono);
+      font-weight: 700; font-size: 10px; padding: 3px 7px;
+      border-radius: 3px; letter-spacing: 1px;
+    }
+    .app-title { font-family: var(--mono); font-size: 15px; font-weight: 600; letter-spacing: 0.5px; }
+    .ver { font-family: var(--mono); font-size: 10px; color: var(--mut); letter-spacing: 1px; }
+
+    /* API KEY */
+    .api-wrap { display: flex; align-items: center; gap: 8px; flex: 1; max-width: 520px; min-width: 260px; }
+    .api-label { font-family: var(--mono); font-size: 9px; font-weight: 700; color: var(--mut); letter-spacing: 1.5px; white-space: nowrap; }
+    #api-key {
+      flex: 1; padding: 7px 10px; border: 1.5px solid var(--bdr); border-radius: 4px;
+      font-size: 12px; font-family: var(--mono); background: #f0ebe4; color: var(--tx);
+      letter-spacing: 0.5px; min-width: 0;
+    }
+    .eye-btn {
+      font-family: var(--mono); font-size: 9px; font-weight: 700; padding: 7px 8px;
+      border: 1px solid var(--bdr); border-radius: 4px; background: var(--wh);
+      color: var(--mut); cursor: pointer; white-space: nowrap; letter-spacing: 0.5px;
+    }
+    #api-status { font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: 1px; white-space: nowrap; }
+
+    /* BANNER */
+    #api-banner {
+      background: #fef9ec; border-bottom: 1px solid #e8d8a0;
+      padding: 8px 20px; font-size: 12px; color: #7a6030;
+      font-family: var(--mono); letter-spacing: 0.3px;
+    }
+
+    /* BODY */
+    .body { display: flex; min-height: calc(100vh - 80px); }
+
+    /* FORM */
+    .form-col {
+      flex: 0 0 400px; padding: 16px 18px; overflow-y: auto;
+      max-height: calc(100vh - 80px); border-right: 1px solid var(--bdr);
+    }
+    .sec { margin-bottom: 14px; }
+    .sec-title {
+      font-family: var(--mono); font-size: 9px; font-weight: 700;
+      color: var(--mut); letter-spacing: 1.5px; margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+    label.field-lbl { display: block; font-size: 11px; color: var(--mut); margin-bottom: 2px; font-weight: 500; }
+    .field-wrap { flex: 1; margin-bottom: 6px; }
+    input[type=text], input[type=password] {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--bdr); border-radius: 4px;
+      font-size: 13px; font-family: var(--sans); background: var(--wh); color: var(--tx);
+    }
+    textarea {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--bdr); border-radius: 4px;
+      font-size: 13px; font-family: var(--sans); background: var(--wh); color: var(--tx);
+      resize: vertical; line-height: 1.5;
+    }
+    .row { display: flex; gap: 8px; align-items: flex-end; }
+
+    /* UPLOAD */
+    #upload-btn {
+      flex: 1; padding: 9px 12px; border: 1.5px dashed var(--bdr); border-radius: 4px;
+      background: var(--wh); color: var(--mut); font-size: 12px;
+      cursor: pointer; font-family: var(--sans); text-align: left;
+    }
+    #extract-btn {
+      font-family: var(--mono); font-size: 10px; font-weight: 600; padding: 9px 12px;
+      border: none; border-radius: 4px; background: var(--grn); color: #fff;
+      cursor: pointer; letter-spacing: 0.5px; white-space: nowrap; display: none;
+    }
+
+    /* LINE BUTTONS */
+    .line-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+    .line-btn {
+      font-family: var(--mono); font-size: 11px; font-weight: 500; padding: 6px 11px;
+      border: 1px solid var(--bdr); border-radius: 4px; background: var(--wh);
+      color: var(--mut); cursor: pointer;
+    }
+    .line-btn.active { background: var(--ac); color: #fff; border-color: var(--ac); font-weight: 700; }
+
+    /* ACTIONS */
+    #gen-btn {
+      width: 100%; padding: 12px; border: none; border-radius: 4px; background: var(--ac);
+      color: #fff; font-family: var(--mono); font-size: 11px; font-weight: 700;
+      letter-spacing: 1px; cursor: pointer; margin-top: 4px; margin-bottom: 6px;
+    }
+    #gen-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    #clear-btn {
+      width: 100%; padding: 10px; border: 1.5px solid var(--bdr); border-radius: 4px;
+      background: transparent; color: var(--mut); font-family: var(--mono);
+      font-size: 10px; font-weight: 600; letter-spacing: 1px; cursor: pointer;
+    }
+
+    /* OUTPUT */
+    .out-col { flex: 1; padding: 16px 20px; overflow-y: auto; max-height: calc(100vh - 80px); }
+    .out-title { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--ac); display: block; margin-bottom: 3px; }
+    .out-hint { font-size: 12px; color: var(--mut); }
+
+    #error-box {
+      padding: 10px 12px; background: #fef2f2; border: 1px solid #e8c4c4;
+      border-radius: 4px; color: var(--ac); font-size: 13px; margin-bottom: 12px; display: none;
+    }
+    .load-wrap { display: flex; align-items: center; gap: 10px; padding: 16px; color: var(--mut); font-size: 13px; display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { width: 16px; height: 16px; border: 2px solid var(--bdr); border-top-color: var(--ac); border-radius: 50%; animation: spin 0.8s linear infinite; }
+
+    #report-pre {
+      font-family: var(--sans); font-size: 13px; line-height: 1.65;
+      white-space: pre-wrap; word-break: break-word; background: var(--wh);
+      border: 1px solid var(--bdr); border-radius: 4px; padding: 16px;
+      color: var(--tx); margin-bottom: 12px; display: none;
+    }
+    .copy-row { display: flex; gap: 8px; flex-wrap: wrap; display: none; }
+    #copy-all {
+      flex: 1; padding: 10px; border: none; border-radius: 4px; background: var(--ac);
+      color: #fff; font-family: var(--mono); font-size: 10px; font-weight: 700;
+      letter-spacing: 0.5px; cursor: pointer;
+    }
+    #copy-resumo {
+      flex: 1; padding: 10px; border: 1.5px solid var(--ac); border-radius: 4px;
+      background: transparent; color: var(--ac); font-family: var(--mono);
+      font-size: 10px; font-weight: 700; letter-spacing: 0.5px; cursor: pointer;
+    }
+    .empty-state { padding: 40px 16px; text-align: center; color: var(--mut); font-size: 13px; font-style: italic; }
+
+    @media (max-width: 700px) {
+      .body { flex-direction: column; }
+      .form-col { flex: none; max-height: none; border-right: none; border-bottom: 1px solid var(--bdr); }
+      .out-col { max-height: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-l">
+    <span class="badge">DAR</span>
+    <span class="app-title">Death Audit Report</span>
+  </div>
+
+  <div class="api-wrap">
+    <span class="api-label">API KEY</span>
+    <input id="api-key" type="password" placeholder="sk-ant-..." spellcheck="false" autocomplete="off" />
+    <button class="eye-btn" id="eye-btn" onclick="toggleKey()">MOSTRAR</button>
+    <span id="api-status"></span>
+  </div>
+
+  <span class="ver">v2.2</span>
+</header>
+
+<div id="api-banner">
+  Insira sua API key Anthropic no campo acima. A chave fica apenas na memoria da sessao e nunca e armazenada.
+</div>
+
+<div class="body">
+  <!-- FORMULARIO -->
+  <div class="form-col">
+
+    <div class="sec">
+      <div class="sec-title">DECLARACAO DE OBITO (PDF/IMAGEM)</div>
+      <div class="row">
+        <button id="upload-btn" onclick="document.getElementById('file-input').click()">Enviar PDF ou imagem da DO</button>
+        <input id="file-input" type="file" accept=".pdf,image/*" style="display:none" onchange="handleFile(event)" />
+        <button id="extract-btn" onclick="extractFromFile()">Extrair</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">DADOS DA DO</div>
+      <div class="row">
+        <div class="field-wrap">
+          <label class="field-lbl">N. da DO</label>
+          <input type="text" id="do-number" placeholder="ex: 3906" />
+        </div>
+        <div class="field-wrap">
+          <label class="field-lbl">Dr. Nome — CRM</label>
+          <input type="text" id="doctor-name" placeholder="Dr. Nome — CRM" />
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">CAUSA PRIMARIA</div>
+      <div class="field-wrap">
+        <label class="field-lbl">A) Causa imediata</label>
+        <input type="text" id="cause-a" placeholder="ex: Insuficiencia respiratoria" />
+      </div>
+      <div class="field-wrap">
+        <label class="field-lbl">B) Causa antecedente</label>
+        <input type="text" id="cause-b" placeholder="ex: Pneumonia aspirativa" />
+      </div>
+      <div class="field-wrap">
+        <label class="field-lbl">C) Causa basica</label>
+        <input type="text" id="cause-c" placeholder="ex: Sequela de AVC isquemico" />
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">CAUSA SECUNDARIA</div>
+      <input type="text" id="cause-secondary" placeholder="HAS, DM2, DPOC..." />
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">HIPOTESES DIAGNOSTICAS DA ADMISSAO</div>
+      <textarea id="hypotheses" rows="3" placeholder="Pneumonia aspirativa&#10;Choque septico&#10;Exacerbacao de DPOC"></textarea>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">SAPS 3</div>
+      <div class="row">
+        <div class="field-wrap">
+          <label class="field-lbl">Escore</label>
+          <input type="text" id="saps-score" placeholder="ex: 56" />
+        </div>
+        <div class="field-wrap">
+          <label class="field-lbl">Mortalidade (%)</label>
+          <input type="text" id="saps-mortality" placeholder="ex: 76" />
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">EVOLUCAO CRONOLOGICA</div>
+      <textarea id="evolution" rows="7" placeholder="Evolucao cronologica:&#10;admissao, exames, condutas,&#10;intercorrencias, decisao de&#10;paliacao, PCR, obito..."></textarea>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">EXTENSAO DO RESUMO</div>
+      <div class="line-btns" id="line-btns"></div>
+    </div>
+
+    <button id="gen-btn" onclick="generateReport()">GERAR RELATORIO</button>
+    <button id="clear-btn" onclick="clearAll()">LIMPAR CAMPOS</button>
+  </div>
+
+  <!-- OUTPUT -->
+  <div class="out-col">
+    <div style="margin-bottom:14px">
+      <span class="out-title">RELATORIO GERADO</span>
+      <span class="out-hint">O relatorio aparecera aqui, pronto para copiar.</span>
+    </div>
+
+    <div id="error-box"></div>
+
+    <div class="load-wrap" id="load-wrap">
+      <div class="spinner"></div>
+      <span>Gerando relatorio com IA...</span>
+    </div>
+
+    <pre id="report-pre"></pre>
+    <div class="copy-row" id="copy-row">
+      <button id="copy-all" onclick="copyAll()">COPIAR TUDO</button>
+      <button id="copy-resumo" onclick="copyResumo()">COPIAR SO O RESUMO</button>
+    </div>
+
+    <div class="empty-state" id="empty-state">Preencha os campos e clique em GERAR RELATORIO</div>
+  </div>
+</div>
+
+<script>
+const SKILL_PROMPT = `Você é um médico intensivista experiente gerando relatório de análise de óbito para comissão hospitalar.
+
+## REGRA OBRIGATÓRIA DE FORMATAÇÃO NUMÉRICA (PRIORIDADE MÁXIMA)
+1. Todos os números devem ser escritos exclusivamente em formato numérico (algarismos)
+2. É estritamente proibido escrever números por extenso
+3. Manter sempre algarismos em datas, doses, medidas, escores, valores laboratoriais
+
+## MODELO DE SAÍDA OBRIGATÓRIO
+A resposta DEVE seguir EXATAMENTE este modelo, sem nenhum texto antes ou depois:
+
+Numero do D.O: [preencher]
+MEDICO RESPONSAVEL: [preencher nome + CRM]
+
+CAUSA PRIMARIA
+A) [preencher]
+B) [preencher]
+C) [preencher]
+
+CAUSA SECUNDARIA
+[preencher]
+
+HIPOTESES DIAGNOSTICAS DA ADMISSAO:
+[uma hipótese por linha, sem numeração]
+
+SAPS 3 [valor] >>>>> [risco%]
+
+RESUMO DO CASO:
+[texto único, contínuo, em linguagem médica]
+
+## REGRA CRÍTICA DE EXTENSÃO DO RESUMO (PRIORIDADE MÁXIMA)
+Uma "linha" equivale a aproximadamente 80-90 caracteres de texto corrido.
+- 5 linhas = ~400-450 caracteres
+- 7 linhas = ~560-630 caracteres
+- 10 linhas = ~800-900 caracteres
+- 15 linhas = ~1200-1350 caracteres
+- 20 linhas = ~1600-1800 caracteres
+- 30 linhas = ~2400-2700 caracteres
+
+## Regras do RESUMO
+1. Parágrafo único, texto corrido, sem quebras
+2. Linguagem técnica de intensivista brasileiro
+3. Progressão cronológica: admissão → evolução → intervenções → deterioração → desfecho
+4. NÃO inventar dados não fornecidos pelo usuário
+5. NÃO usar listas, bullet points, emojis, numeração
+6. NÃO usar linguagem que denuncie geração por IA
+7. Incluir desfecho final obrigatoriamente
+8. Manter coerência com as causas da DO descritas no cabeçalho
+9. Respeitar RIGOROSAMENTE o número de linhas solicitado`;
+
+// --- Estado global ---
+let numLines = 20;
+let pdfData = null;
+let pdfMediaType = null;
+let pdfIsDoc = false;
+let currentReport = "";
+
+// --- Inicialização dos botões de linhas ---
+const lineOptions = [5, 7, 10, 15, 20, 30];
+(function initLineButtons() {
+  const wrap = document.getElementById("line-btns");
+  lineOptions.forEach(n => {
+    const btn = document.createElement("button");
+    btn.className = "line-btn" + (n === numLines ? " active" : "");
+    btn.textContent = n + " linhas";
+    btn.onclick = () => {
+      numLines = n;
+      wrap.querySelectorAll(".line-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    };
+    wrap.appendChild(btn);
+  });
+})();
+
+// --- API Key ---
+const apiKeyInput = document.getElementById("api-key");
+const apiStatus = document.getElementById("api-status");
+const apiBanner = document.getElementById("api-banner");
+
+function getApiKey() { return apiKeyInput.value.trim(); }
+function isApiKeyOk() { const k = getApiKey(); return k.startsWith("sk-ant-") && k.length > 20; }
+
+apiKeyInput.addEventListener("input", () => {
+  const ok = isApiKeyOk();
+  apiKeyInput.style.borderColor = apiKeyInput.value ? (ok ? "#2e6b3e" : "#8b2e2e") : "#d4cdc5";
+  apiStatus.textContent = apiKeyInput.value ? (ok ? "OK" : "INVALIDA") : "";
+  apiStatus.style.color = ok ? "#2e6b3e" : "#8b2e2e";
+  apiBanner.style.display = ok ? "none" : "block";
+  document.getElementById("gen-btn").disabled = !ok;
+});
+
+function toggleKey() {
+  const show = apiKeyInput.type === "password";
+  apiKeyInput.type = show ? "text" : "password";
+  document.getElementById("eye-btn").textContent = show ? "OCULTAR" : "MOSTRAR";
+}
+
+// --- Upload de arquivo ---
+function handleFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  document.getElementById("upload-btn").textContent = file.name.slice(0, 35);
+  const reader = new FileReader();
+  reader.onload = () => {
+    pdfData = reader.result.split(",")[1];
+    pdfIsDoc = file.type === "application/pdf";
+    pdfMediaType = pdfIsDoc ? "application/pdf" : (file.type || "image/png");
+    document.getElementById("extract-btn").style.display = "block";
+  };
+  reader.readAsDataURL(file);
+}
+
+async function extractFromFile() {
+  if (!pdfData) return;
+  if (!isApiKeyOk()) { showError("Insira uma API key válida antes de extrair."); return; }
+  const btn = document.getElementById("extract-btn");
+  btn.textContent = "Extraindo..."; btn.disabled = true;
+  hideError();
+  try {
+    const text = await callClaude([{
+      role: "user",
+      content: [
+        { type: pdfIsDoc ? "document" : "image", source: { type: "base64", media_type: pdfMediaType, data: pdfData } },
+        { type: "text", text: 'Extraia desta Declaração de Óbito os dados e retorne APENAS JSON puro sem markdown:\n{"do_number":"","doctor_name":"","cause_a":"","cause_b":"","cause_c":"","cause_secondary":""}\nPreencha só o que encontrar. String vazia se não encontrar.' }
+      ]
+    }], null);
+    const p = JSON.parse(text.replace(/```json|```/g, "").trim());
+    if (p.do_number) document.getElementById("do-number").value = p.do_number;
+    if (p.doctor_name) document.getElementById("doctor-name").value = p.doctor_name;
+    if (p.cause_a) document.getElementById("cause-a").value = p.cause_a;
+    if (p.cause_b) document.getElementById("cause-b").value = p.cause_b;
+    if (p.cause_c) document.getElementById("cause-c").value = p.cause_c;
+    if (p.cause_secondary) document.getElementById("cause-secondary").value = p.cause_secondary;
+  } catch(err) {
+    showError("Erro ao extrair: " + err.message);
+  } finally {
+    btn.textContent = "Extrair"; btn.disabled = false;
+  }
+}
+
+// --- Chamada à API ---
+async function callClaude(messages, systemPrompt) {
+  if (!isApiKeyOk()) throw new Error("API key inválida.");
+  const body = { model: "claude-sonnet-4-20250514", max_tokens: 4000, messages };
+  if (systemPrompt) body.system = systemPrompt;
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": getApiKey(),
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true",
+    },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.content.filter(b => b.type === "text").map(b => b.text).join("\n");
+}
+
+// --- Gerar relatório ---
+async function generateReport() {
+  if (!isApiKeyOk()) { showError("Insira uma API key Anthropic válida no topo da tela."); return; }
+  const evolution = document.getElementById("evolution").value.trim();
+  if (!evolution) { showError("Preencha pelo menos a evolucao cronologica."); return; }
+
+  const doNumber = document.getElementById("do-number").value || "[não informado]";
+  const doctorName = document.getElementById("doctor-name").value || "[não informado]";
+  const causeA = document.getElementById("cause-a").value || "[não informado]";
+  const causeB = document.getElementById("cause-b").value || "[não informado]";
+  const causeC = document.getElementById("cause-c").value || "[não informado]";
+  const causeSecondary = document.getElementById("cause-secondary").value || "[não informado]";
+  const hypotheses = document.getElementById("hypotheses").value || "[não informado]";
+  const sapsScore = document.getElementById("saps-score").value || "[não informado]";
+  const sapsMortality = document.getElementById("saps-mortality").value || "[não informado]";
+
+  const charTarget = numLines * 85;
+  let msg = `Gere o relatório de análise de óbito com os seguintes dados:\n\n`;
+  msg += `Numero do D.O: ${doNumber}\nMédico responsável: ${doctorName}\n\n`;
+  msg += `CAUSA PRIMÁRIA:\nA) ${causeA}\nB) ${causeB}\nC) ${causeC}\n\n`;
+  msg += `CAUSA SECUNDÁRIA: ${causeSecondary}\n\n`;
+  msg += `HIPÓTESES DIAGNÓSTICAS DA ADMISSÃO:\n${hypotheses}\n\n`;
+  msg += `SAPS 3: ${sapsScore} → mortalidade estimada ${sapsMortality}%\n\n`;
+  msg += `EVOLUÇÃO CRONOLÓGICA:\n${evolution}\n\n`;
+  msg += `## INSTRUÇÃO CRÍTICA DE EXTENSÃO\nO RESUMO DO CASO deve ter EXATAMENTE ${numLines} linhas (~${charTarget} caracteres).\n`;
+  if (numLines <= 7) msg += `ATENÇÃO: resumo MUITO CURTO. Apenas perfil, admissão, 1-2 frases de evolução e desfecho. Máximo ${charTarget} caracteres.\n`;
+  else if (numLines <= 10) msg += `ATENÇÃO: resumo CURTO. Perfil, admissão, evolução breve, principais condutas e desfecho. Máximo ${charTarget} caracteres.\n`;
+  else if (numLines >= 30) msg += `ATENÇÃO: resumo LONGO e DETALHADO. Cronologia dia a dia, exames, mudanças de conduta, intercorrências e desfecho extenso. Mínimo ${charTarget} caracteres.\n`;
+  msg += `Siga EXATAMENTE o modelo de saída obrigatório. Não adicione nenhum texto fora do modelo.`;
+
+  setLoading(true); hideError(); hideReport();
+  try {
+    const text = await callClaude([{ role: "user", content: msg }], SKILL_PROMPT);
+    currentReport = text;
+    showReport(text);
+  } catch(err) {
+    showError("Erro na geracao: " + err.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
+// --- UI helpers ---
+function setLoading(on) {
+  document.getElementById("load-wrap").style.display = on ? "flex" : "none";
+  document.getElementById("gen-btn").disabled = on || !isApiKeyOk();
+  if (on) document.getElementById("empty-state").style.display = "none";
+}
+
+function showError(msg) {
+  const el = document.getElementById("error-box");
+  el.textContent = msg; el.style.display = "block";
+}
+function hideError() { document.getElementById("error-box").style.display = "none"; }
+
+function showReport(text) {
+  const pre = document.getElementById("report-pre");
+  pre.textContent = text; pre.style.display = "block";
+  document.getElementById("copy-row").style.display = "flex";
+  document.getElementById("empty-state").style.display = "none";
+  pre.scrollIntoView({ behavior: "smooth" });
+}
+function hideReport() {
+  document.getElementById("report-pre").style.display = "none";
+  document.getElementById("copy-row").style.display = "none";
+}
+
+function copyAll() {
+  navigator.clipboard.writeText(currentReport).then(() => {
+    const btn = document.getElementById("copy-all");
+    btn.textContent = "COPIADO!";
+    setTimeout(() => btn.textContent = "COPIAR TUDO", 2000);
+  });
+}
+function copyResumo() {
+  const m = currentReport.match(/RESUMO DO CASO:\s*([\s\S]*)/i);
+  if (!m) return;
+  navigator.clipboard.writeText(m[1].trim()).then(() => {
+    const btn = document.getElementById("copy-resumo");
+    btn.textContent = "COPIADO!";
+    setTimeout(() => btn.textContent = "COPIAR SO O RESUMO", 2000);
+  });
+}
+
+function clearAll() {
+  ["do-number","doctor-name","cause-a","cause-b","cause-c",
+   "cause-secondary","hypotheses","saps-score","saps-mortality","evolution"]
+    .forEach(id => document.getElementById(id).value = "");
+  hideReport(); hideError();
+  document.getElementById("empty-state").style.display = "block";
+  document.getElementById("upload-btn").textContent = "Enviar PDF ou imagem da DO";
+  document.getElementById("extract-btn").style.display = "none";
+  pdfData = null; currentReport = "";
+  numLines = 20;
+  document.querySelectorAll(".line-btn").forEach((b, i) => {
+    b.classList.toggle("active", lineOptions[i] === 20);
+  });
+}
+</script>
+</body>
+</html>
